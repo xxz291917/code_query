@@ -15,6 +15,9 @@ dependencies = [
     "tree-sitter-go>=0.23.0",
     "tree-sitter-java>=0.23.0",
     "tree-sitter-typescript>=0.23.0",
+    "tree-sitter-php>=0.23.0",
+    # MCP
+    "mcp[cli]>=1.0.0",
     # API
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.32.0",

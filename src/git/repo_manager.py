@@ -17,6 +17,17 @@ class RepoManager:
         self.repos_dir = Path(settings.repos_dir)
         self.repos_dir.mkdir(parents=True, exist_ok=True)
 
+    @staticmethod
+    def _auth_url(repo_url: str) -> str:
+        """Inject git_token into HTTPS URL for private repo access."""
+        token = settings.git_token
+        if not token:
+            return repo_url
+        if repo_url.startswith("https://"):
+            # https://github.com/org/repo -> https://<token>@github.com/org/repo
+            return repo_url.replace("https://", f"https://{token}@", 1)
+        return repo_url
+
     def clone_or_pull(self, repo_url: str, branch: str = "main") -> Path:
         """Clone repo if not exists, otherwise pull latest changes.
 
@@ -24,17 +35,23 @@ class RepoManager:
         """
         repo_name = self._repo_name(repo_url)
         local_path = self.repos_dir / repo_name
+        auth_url = self._auth_url(repo_url)
 
         if local_path.exists():
             logger.info(f"Pulling latest for {repo_name} ({branch})")
             repo = Repo(local_path)
             origin = repo.remotes.origin
+            # Update remote URL in case token changed
+            if origin.url != auth_url:
+                origin.set_url(auth_url)
             origin.fetch()
             repo.git.checkout(branch)
             origin.pull(branch)
         else:
             logger.info(f"Cloning {repo_url} -> {local_path}")
-            repo = Repo.clone_from(repo_url, local_path, branch=branch)
+            repo = Repo.clone_from(
+                auth_url, local_path, branch=branch, single_branch=True
+            )
 
         return local_path
 
@@ -86,7 +103,7 @@ class RepoManager:
     def list_source_files(self, repo_url: str, extensions: set[str] | None = None) -> list[str]:
         """List all source files in the repo, filtered by extension."""
         if extensions is None:
-            extensions = {".py", ".go", ".java", ".js", ".ts", ".tsx", ".jsx"}
+            extensions = {".py", ".go", ".java", ".js", ".ts", ".tsx", ".jsx", ".php"}
         repo_name = self._repo_name(repo_url)
         local_path = self.repos_dir / repo_name
         repo = Repo(local_path)

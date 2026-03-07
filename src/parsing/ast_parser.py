@@ -7,6 +7,7 @@ from pathlib import Path
 import tree_sitter_go as tsgo
 import tree_sitter_java as tsjava
 import tree_sitter_javascript as tsjs
+import tree_sitter_php as tsphp
 import tree_sitter_python as tspython
 import tree_sitter_typescript as tsts
 from tree_sitter import Language, Parser
@@ -28,6 +29,7 @@ def _init_languages():
         ".jsx": Language(tsjs.language()),
         ".ts": Language(tsts.language_typescript()),
         ".tsx": Language(tsts.language_tsx()),
+        ".php": Language(tsphp.language_php()),
     }
 
 
@@ -67,6 +69,11 @@ NODE_TYPES = {
         "function": {"function_declaration", "arrow_function", "method_definition"},
         "class": {"class_declaration"},
         "import": {"import_statement"},
+    },
+    ".php": {
+        "function": {"function_definition", "method_declaration"},
+        "class": {"class_declaration", "interface_declaration", "trait_declaration"},
+        "import": {"namespace_use_declaration"},
     },
 }
 
@@ -219,7 +226,7 @@ class ASTParser:
         members = []
         for child in node.children:
             child_type = child.type
-            if child_type in ("function_definition", "method_definition", "method_declaration"):
+            if child_type in ("function_definition", "method_definition", "method_declaration", "function_declaration"):
                 member_name = self._get_name(child)
                 member_sig = self._extract_signature(child, source, lang)
                 if member_name:

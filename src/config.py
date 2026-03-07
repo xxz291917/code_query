@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     api_host: str = "0.0.0.0"
     api_port: int = 8001
 
+    # Git
+    git_token: str = ""
+
     # Webhook
     webhook_secret: str = ""
 
